@@ -563,7 +563,7 @@ table.mini td { vertical-align:top; }
 @media (max-width:480px) {
   .p5-xrow { grid-template-columns:minmax(0, 4.5rem) minmax(0, 1fr) 3.4rem; }
   .p5-xmarks { margin:0 3.9rem 0 5rem; font-size:9px; }
-  .p5-xmarks span:nth-child(2) { display:none; }
+  .p5-xmarks span:nth-child(2), .p5-xmarks span:nth-child(3) { display:none; }
 }
 
 /* 26 bkp */
@@ -2846,7 +2846,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   </ul>
 
   <h3 class="reveal">Skalowanie konsumentów kolejki</h3>
-  <p class="reveal">Gdy instancje przetwarzają wiadomości z <a class="th-ref" href="#c-sqs-sns">kolejki SQS</a>, sama długość kolejki jest złą metryką (nie maleje proporcjonalnie po dodaniu maszyn). AWS zaleca metrykę <b>backlog per instance</b>: <code>ApproximateNumberOfMessages</code> ÷ liczba instancji, z celem „akceptowalny backlog na instancję” (np. czas przetworzenia wiadomości × dopuszczalne opóźnienie). Możesz ją opublikować jako metrykę niestandardową albo prościej wyliczyć w target tracking przez metric math, bez własnego publikowania.</p>
+  <p class="reveal">Gdy instancje przetwarzają wiadomości z <a class="th-ref" href="#c-sqs-sns">kolejki SQS</a>, sama długość kolejki jest złą metryką (nie uwzględnia liczby instancji). AWS zaleca metrykę <b>backlog per instance</b>: <code>ApproximateNumberOfMessages</code> ÷ liczba instancji, z celem „akceptowalny backlog na instancję” (dopuszczalne opóźnienie ÷ średni czas przetworzenia wiadomości, np. 10 s ÷ 0,1 s = 100). Możesz ją opublikować jako metrykę niestandardową albo prościej wyliczyć w target tracking przez metric math, bez własnego publikowania.</p>
 
   <h3 class="reveal">EC2 Auto Scaling vs AWS Auto Scaling</h3>
   <p class="reveal"><b>EC2 Auto Scaling</b> skaluje grupy instancji EC2. <b>AWS Auto Scaling</b> (scaling plans) to wspólne miejsce do skonfigurowania skalowania kilku powiązanych zasobów naraz, np. ASG, usług ECS, tabel DynamoDB, replik Aurora, znalezionych po tagach lub stosie CloudFormation. Skalowanie pojedynczych innych usług (ECS, DynamoDB, Aurora…) robi mechanizm Application Auto Scaling.</p>
@@ -2904,7 +2904,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 <tr><td>licencje per socket / per core (BYOL)</td><td>Dedicated Hosts</td><td>Dedicated Instances = izolacja bez widoczności gniazd</td></tr>
 <tr><td>gwarancja pojemności w AZ bez długiego zobowiązania</td><td>On-Demand Capacity Reservation</td><td>płatna stawką On-Demand nawet nieużywana; regional RI pojemności nie rezerwuje</td></tr>
 <tr><td>RI do odsprzedaży / RI do wymiany</td><td>Standard RI (RI Marketplace) / Convertible RI</td><td>Convertible nie da się sprzedać</td></tr>
-<tr><td>krótki kod zdarzeniowy, least operational overhead</td><td>AWS Lambda</td><td>timeout maks. 30 min (materiały egzaminacyjne: 15), pamięć 128–10 240 MB → CPU</td></tr>
+<tr><td>krótki kod zdarzeniowy, least operational overhead</td><td>AWS Lambda</td><td>timeout maks. 30 min (starsze materiały podają 15 min), pamięć 128–10 240 MB → CPU</td></tr>
 <tr><td>cold start psuje latencję</td><td>Provisioned concurrency (lub SnapStart)</td><td>reserved concurrency = gwarancja + sufit, bez rozgrzewania</td></tr>
 <tr><td>Lambda w VPC potrzebuje internetu</td><td>podsieć prywatna + NAT gateway</td><td>podsieć publiczna nie daje Lambdzie internetu</td></tr>
 <tr><td>nieudane wywołania async z detalami</td><td>Lambda destinations (on-failure)</td><td>DLQ dostaje tylko treść zdarzenia; domyślnie 2 ponowienia</td></tr>
@@ -3432,8 +3432,8 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   </div>
 
   <h3 class="reveal">Jak to robi AWS: EBS</h3>
-  <p class="reveal"><b>Amazon EBS</b> to storage blokowy podłączany do EC2 <b>przez sieć</b>. Wolumen przetrwa zatrzymanie instancji. Po jej usunięciu domyślnie przetrwają wolumeny danych, a wolumen root jest domyślnie usuwany (atrybut DeleteOnTermination, który możesz zmienić). Pamiętaj też, że <b>wolumen i instancja muszą być w tej samej AZ</b>. Domyślnie wolumen
-    przechowuje dane w jednej strefie dostępności. Żeby przenieść go do innej AZ lub regionu, robisz snapshot i z niego nowy wolumen.</p>
+  <p class="reveal"><b>Amazon EBS</b> to storage blokowy podłączany do EC2 <b>przez sieć</b>. Wolumen przetrwa zatrzymanie instancji. Po jej usunięciu wolumen root dołączony przy starcie jest domyślnie usuwany, a wolumeny danych dołączone później (albo przy starcie z konsoli) domyślnie przetrwają; przy starcie przez CLI/API wolumeny danych są domyślnie usuwane. Decyduje atrybut DeleteOnTermination, który możesz zmienić. Pamiętaj też, że <b>wolumen i instancja muszą być w tej samej AZ</b>. Domyślnie wolumen
+    przechowuje dane w jednej strefie dostępności. Żeby przenieść go do innej AZ, robisz snapshot i z niego nowy wolumen; do innego regionu najpierw kopiujesz snapshot do tego regionu.</p>
   <div class="scroll-x reveal">
   <table class="mini">
     <thead><tr><th>Typ</th><th>Nośnik</th><th>Rozmiar</th><th>Maks. IOPS</th><th>Maks. przepustowość</th><th>Boot</th><th>Kiedy wybrać</th></tr></thead>
@@ -3663,7 +3663,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 
   <h3 class="reveal">Jak to robi AWS</h3>
   <p class="reveal" data-s="flat keys">S3 to magazyn obiektów (różnicę między blokiem, plikiem i obiektem wyjaśnia <a class="th-ref" href="#c-ebs">teoria: blok vs plik vs obiekt</a>). Obiekt trafia do <b>bucketu</b> pod <b>kluczem</b>, np. <code>raporty/2026/maj.pdf</code>. Nie ma prawdziwych katalogów: <code>raporty/2026/</code> to tylko <b>prefiks</b> w nazwie klucza, który konsola pokazuje jako folder.</p>
-  <p class="reveal" data-s="bname">Nazwa zwykłego bucketu (general purpose) w globalnej przestrzeni nazw musi być unikalna we wszystkich kontach i regionach (AWS dodał też nowszy tryb nazw w przestrzeni konta i regionu, „account regional namespace”), choć sam bucket i dane leżą w jednym, wybranym regionie.</p>
+  <p class="reveal" data-s="bname">Nazwa zwykłego bucketu (general purpose) w globalnej przestrzeni nazw musi być unikalna we wszystkich kontach i regionach danej partycji AWS (AWS dodał też nowszy tryb nazw w przestrzeni konta i regionu, „account regional namespace”), choć sam bucket i dane leżą w jednym, wybranym regionie.</p>
   <p class="reveal" data-s="size put5 mpu">Pojedynczy obiekt może mieć do <b>50 TB</b>. Jednym żądaniem PUT wyślesz najwyżej <b>5 GB</b>. Większe pliki wysyła się w częściach (multipart upload), a AWS zaleca multipart już od <b>100 MB</b>. Jeśli w materiałach szkoleniowych zobaczysz mniejszy limit rozmiaru obiektu, trzymaj się dokumentacji.</p>
   <p class="reveal" data-s="consist">S3 daje <b>silną spójność read-after-write</b>: po udanym PUT lub DELETE kolejny odczyt widzi już nowy stan, we wszystkich regionach. Nie musisz projektować „odczekania”, aż zapis się rozejdzie.</p>
   <p class="reveal" data-s="dur classes">Trwałość (durability) wszystkich bieżących klas to <b>99,999999999%</b> („jedenaście dziewiątek”). Klasy różnią się dostępnością, liczbą stref AZ, czasem dostępu i sposobem naliczania opłat. Trwałość mówi, czy dane przetrwają, dostępność mówi, czy w danej chwili je odczytasz.</p>
@@ -4882,7 +4882,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 <tr><td>zapytania SQL do danych w S3 bez serwerów</td><td>Athena</td><td>płacisz za skanowane dane, bez infrastruktury</td></tr>
 <tr><td>migracja bazy z minimalnym przestojem</td><td>DMS (+ pełne ładowanie i CDC)</td><td>źródło pozostaje czynne podczas replikacji zmian</td></tr>
 <tr><td>migracja między różnymi silnikami baz</td><td>SCT + DMS</td><td>SCT konwertuje schemat, DMS przenosi dane</td></tr>
-<tr><td>przeniesienie dużych danych offline lub z brakiem łącza</td><td>Snow Family</td><td>fizyczne urządzenie zamiast sieci</td></tr>
+<tr><td>przeniesienie dużych danych offline lub z brakiem łącza</td><td>Snow Family (zamknięta dla nowych klientów; dziś DataSync / AWS Data Transfer Terminal)</td><td>fizyczne urządzenie zamiast sieci (starsze pytania)</td></tr>
 <tr><td>ciągły transfer plików on-prem → AWS</td><td>DataSync</td><td>zautomatyzowany, szybki transfer do S3/EFS/FSx</td></tr>
 <tr><td>rozdzielenie producenta i konsumenta, bufor obciążenia</td><td>SQS</td><td>kolejka z pollingiem; luźne powiązanie komponentów</td></tr>
 <tr><td>kolejność i brak duplikatów</td><td>SQS FIFO</td><td>message group ID i deduplikacja</td></tr>
@@ -6829,7 +6829,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
       <tr data-s="s3max"><td>S3: rozmiar obiektu</td><td>do 50 TB</td><td>jeden plik archiwum czy wideo zmieści się w jednym obiekcie</td></tr>
       <tr data-s="s3put"><td>S3: pojedynczy PUT</td><td>do 5 GB; większe przez multipart upload (do 50 TB)</td><td>„upload dużych plików” → multipart upload</td></tr>
       <tr data-s="deep deepexp"><td>S3 Glacier Deep Archive: odtworzenie</td><td>Standard zwykle do 12 h, Bulk do 48 h; brak Expedited</td><td>„dostęp w minutach” wyklucza Deep Archive</td></tr>
-      <tr data-s="lam30"><td>Lambda: timeout</td><td>do 1 800 s (30 min)</td><td>dłużej → Batch, Fargate, Step Functions</td></tr>
+      <tr data-s="lam30"><td>Lambda: timeout</td><td>do 1 800 s (30 min); wyjątek: Lambda Managed Instances do 90 min przy wywołaniach asynchronicznych i przez event source mapping (poza Amazon MQ i DocumentDB)</td><td>dłużej → Batch, Fargate, Step Functions</td></tr>
       <tr data-s="lammem"><td>Lambda: pamięć</td><td>128–10 240 MB (CPU rośnie proporcjonalnie)</td><td>więcej CPU = więcej pamięci</td></tr>
       <tr data-s="lamtmp"><td>Lambda: <code>/tmp</code></td><td>512–10 240 MB</td><td>tymczasowe pliki, nie trwały storage</td></tr>
       <tr data-s="sqsret"><td>SQS: retencja wiadomości</td><td>od 1 min do 14 dni, domyślnie 4 dni</td><td>„wiadomości mają czekać 30 dni” → nie sama kolejka SQS</td></tr>
@@ -6998,7 +6998,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 <tr><td>licencje per socket / per core (BYOL)</td><td>Dedicated Hosts</td><td>Dedicated Instances = izolacja bez widoczności gniazd</td></tr>
 <tr><td>gwarancja pojemności w AZ bez długiego zobowiązania</td><td>On-Demand Capacity Reservation</td><td>płatna stawką On-Demand nawet nieużywana; regional RI pojemności nie rezerwuje</td></tr>
 <tr><td>RI do odsprzedaży / RI do wymiany</td><td>Standard RI (RI Marketplace) / Convertible RI</td><td>Convertible nie da się sprzedać</td></tr>
-<tr><td>krótki kod zdarzeniowy, least operational overhead</td><td>AWS Lambda</td><td>timeout maks. 30 min (materiały egzaminacyjne: 15), pamięć 128–10 240 MB → CPU</td></tr>
+<tr><td>krótki kod zdarzeniowy, least operational overhead</td><td>AWS Lambda</td><td>timeout maks. 30 min (starsze materiały podają 15 min), pamięć 128–10 240 MB → CPU</td></tr>
 <tr><td>cold start psuje latencję</td><td>Provisioned concurrency (lub SnapStart)</td><td>reserved concurrency = gwarancja + sufit, bez rozgrzewania</td></tr>
 <tr><td>Lambda w VPC potrzebuje internetu</td><td>podsieć prywatna + NAT gateway</td><td>podsieć publiczna nie daje Lambdzie internetu</td></tr>
 <tr><td>nieudane wywołania async z detalami</td><td>Lambda destinations (on-failure)</td><td>DLQ dostaje tylko treść zdarzenia; domyślnie 2 ponowienia</td></tr>
@@ -7063,7 +7063,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 <tr><td>zapytania SQL do danych w S3 bez serwerów</td><td>Athena</td><td>płacisz za skanowane dane, bez infrastruktury</td></tr>
 <tr><td>migracja bazy z minimalnym przestojem</td><td>DMS (+ pełne ładowanie i CDC)</td><td>źródło pozostaje czynne podczas replikacji zmian</td></tr>
 <tr><td>migracja między różnymi silnikami baz</td><td>SCT + DMS</td><td>SCT konwertuje schemat, DMS przenosi dane</td></tr>
-<tr><td>przeniesienie dużych danych offline lub z brakiem łącza</td><td>Snow Family</td><td>fizyczne urządzenie zamiast sieci</td></tr>
+<tr><td>przeniesienie dużych danych offline lub z brakiem łącza</td><td>Snow Family (zamknięta dla nowych klientów; dziś DataSync / AWS Data Transfer Terminal)</td><td>fizyczne urządzenie zamiast sieci (starsze pytania)</td></tr>
 <tr><td>ciągły transfer plików on-prem → AWS</td><td>DataSync</td><td>zautomatyzowany, szybki transfer do S3/EFS/FSx</td></tr>
 <tr><td>rozdzielenie producenta i konsumenta, bufor obciążenia</td><td>SQS</td><td>kolejka z pollingiem; luźne powiązanie komponentów</td></tr>
 <tr><td>kolejność i brak duplikatów</td><td>SQS FIFO</td><td>message group ID i deduplikacja</td></tr>
