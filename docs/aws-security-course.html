@@ -939,7 +939,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   <p class="reveal"><strong>3. Ograniczenia się mnożą, a nie sumują.</strong> Aby żądanie przeszło, musi przejść <em>każdy</em> obecny sufit (SCP, RCP, boundary, session policy) <em>i</em> musi istnieć co najmniej jeden grant. Matematycznie to przecięcie zbiorów. To celowe: każda warstwa organizacji (organizacja, konto, zespół, pojedyncza sesja) może dołożyć własne ograniczenie, ale żadna nie może po cichu rozszerzyć uprawnień ponad to, na co zgodziły się warstwy wyżej.</p>
 
   <h3 class="reveal">Kolejność sprawdzania</h3>
-  <p class="reveal">Dokumentacja IAM opisuje kod egzekwujący jako sekwencję kroków. Najpierw szuka jawnego <code>Deny</code> we wszystkich pasujących politykach. Potem sprawdza RCP (dla zasobu) i SCP (dla tożsamości) — jeśli żadna z nich nie ma pasującego <code>Allow</code>, wynik to „nie”. Dalej polityki resource-based, potem identity-based, następnie permissions boundary, a na końcu session policy, jeśli zasadą jest sesja roli lub sfederowanego użytkownika.</p>
+  <p class="reveal">Dokumentacja IAM opisuje kod egzekwujący jako sekwencję kroków. Najpierw szuka jawnego <code>Deny</code> we wszystkich pasujących politykach. Potem sprawdza RCP (dla zasobu) i SCP (dla tożsamości) — jeśli żadna z nich nie ma pasującego <code>Allow</code>, wynik to „nie”. Dalej polityki resource-based, potem identity-based, następnie permissions boundary, a na końcu session policy, jeśli principalem jest sesja roli lub sfederowanego użytkownika.</p>
   <p class="reveal">W obrębie jednego konta dla większości zasobów wystarczy <code>Allow</code> <em>albo</em> w polityce identity-based, <em>albo</em> w resource-based. Dwa ważne wyjątki: trust policy roli i key policy w KMS muszą wpuścić podmiot (principal) — key policy albo sama nadaje dostęp, albo wprost włącza polityki IAM (tak robi domyślna key policy); sama polityka identity-based tego nie zastąpi. Do KMS wrócimy w części o szyfrowaniu.</p>
 
   <figure class="fig" id="fig-policy-eval">
@@ -963,7 +963,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
       <div class="p1-step p1-final" data-s="6"><b>Decyzja</b><span class="p1-r">—</span></div>
     </div>
     <div class="status" id="policy-eval-status">Ustaw przełączniki i kliknij „Oceń żądanie”.</div>
-    <figcaption>Uproszczenie: jedno konto, zasadą jest sesja roli, a resource policy wskazuje ARN roli. Gdy resource policy wskazuje bezpośrednio sesję roli albo użytkownika IAM, boundary i session policy działają inaczej — zobacz „Głębiej” poniżej.</figcaption>
+    <figcaption>Uproszczenie: jedno konto, principalem jest sesja roli, a resource policy wskazuje ARN roli. Gdy resource policy wskazuje bezpośrednio sesję roli albo użytkownika IAM, boundary i session policy działają inaczej — zobacz „Głębiej” poniżej.</figcaption>
   </figure>
 
   <div class="box watch reveal"><span class="lbl">⚠️ Uwaga</span>
@@ -1035,7 +1035,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   <h3 class="reveal">STS: urząd wydający przepustki</h3>
   <p class="reveal">Tymczasowe poświadczenia wydaje AWS Security Token Service (STS). Najważniejsze operacje:</p>
   <ul class="reveal">
-    <li><code>AssumeRole</code> — zasada z poświadczeniami AWS (użytkownik, inna rola, usługa) prosi o sesję roli.</li>
+    <li><code>AssumeRole</code> — principal z poświadczeniami AWS (użytkownik, inna rola, usługa) prosi o sesję roli.</li>
     <li><code>AssumeRoleWithSAML</code> — wymiana asercji SAML z firmowego dostawcy tożsamości (IdP) na sesję roli.</li>
     <li><code>AssumeRoleWithWebIdentity</code> — wymiana tokenu JWT od dostawcy OIDC na sesję roli; to wywołanie nie wymaga poświadczeń AWS ani podpisu, bo dowodem tożsamości jest sam token.</li>
   </ul>
@@ -1114,13 +1114,13 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   </div>
 
   <h3 class="reveal">Dlaczego obie strony muszą się zgodzić</h3>
-  <p class="reveal">Przy żądaniu między kontami AWS wykonuje <strong>dwie</strong> ewaluacje: w koncie, w którym żyje zasada (konto <em>trusted</em>), i w koncie, w którym żyje zasób (konto <em>trusting</em>). Żądanie przechodzi tylko wtedy, gdy obie dadzą „tak”. W koncie A polityka identity-based musi pozwolić na akcję na zasobie B; w koncie B polityka resource-based musi wpuścić podmiot (principal) z A.</p>
+  <p class="reveal">Przy żądaniu między kontami AWS wykonuje <strong>dwie</strong> ewaluacje: w koncie, w którym żyje principal (konto <em>trusted</em>), i w koncie, w którym żyje zasób (konto <em>trusting</em>). Żądanie przechodzi tylko wtedy, gdy obie dadzą „tak”. W koncie A polityka identity-based musi pozwolić na akcję na zasobie B; w koncie B polityka resource-based musi wpuścić principala z A.</p>
   <p class="reveal">Dlaczego tak to zaprojektowano? Każde konto jest granicą administracyjną i każdy administrator odpowiada tylko za swoje. Właściciel zasobu decyduje, <em>komu</em> pozwala dotknąć swoich danych. Właściciel tożsamości decyduje, <em>dokąd</em> jego ludzie i systemy mogą sięgać. Gdyby wystarczała jedna strona, B mógłby „wcisnąć” uprawnienia tożsamościom A bez wiedzy A, albo A mógłby sięgnąć po dane B bez zgody B.</p>
   <p class="reveal">Subtelność, o którą łatwo się potknąć: gdy w <code>Principal</code> wpiszesz całe konto (<code>arn:aws:iam::111122223333:root</code> albo samo ID konta), to <em>nie</em> oznacza „tylko root user”. To delegacja do całego konta: od tej chwili administrator konta A decyduje, którym swoim tożsamościom nada uprawnienia.</p>
 
   <h3 class="reveal">Dwie drogi: resource policy albo rola</h3>
-  <p class="reveal"><strong>Resource policy</strong> (np. bucket policy, polityka kolejki SQS, key policy KMS) wpuszcza zasadę z innego konta wprost do zasobu. Zasada zachowuje swoją tożsamość i swoje uprawnienia — może np. w jednym kroku skopiować obiekt z bucketu B do własnego bucketu w A.</p>
-  <p class="reveal"><strong>Rola cross-account</strong> to rola w koncie B, której trust policy wpuszcza zasadę z A. Zasada z A wywołuje <code>AssumeRole</code> i na czas sesji staje się tą rolą — porzuca własne uprawnienia. Dokumentacja IAM nazywa role podstawowym sposobem nadawania dostępu między kontami; to jedyna droga dla usług, które nie mają polityk zasobów. Zauważ, że trust policy to też resource policy, więc reguła „obie strony” obowiązuje i tu: A musi pozwolić na <code>sts:AssumeRole</code>, B musi wpuścić A w trust policy.</p>
+  <p class="reveal"><strong>Resource policy</strong> (np. bucket policy, polityka kolejki SQS, key policy KMS) wpuszcza principala z innego konta wprost do zasobu. Principal zachowuje swoją tożsamość i swoje uprawnienia — może np. w jednym kroku skopiować obiekt z bucketu B do własnego bucketu w A.</p>
+  <p class="reveal"><strong>Rola cross-account</strong> to rola w koncie B, której trust policy wpuszcza principala z A. Principal z A wywołuje <code>AssumeRole</code> i na czas sesji staje się tą rolą — porzuca własne uprawnienia. Dokumentacja IAM nazywa role podstawowym sposobem nadawania dostępu między kontami; to jedyna droga dla usług, które nie mają polityk zasobów. Zauważ, że trust policy to też resource policy, więc reguła „obie strony” obowiązuje i tu: A musi pozwolić na <code>sts:AssumeRole</code>, B musi wpuścić A w trust policy.</p>
   <p class="reveal">Trzecia droga to <strong>AWS RAM</strong>: udostępniasz zasób kontom, OU albo całej organizacji jako „resource share”, bez pisania osobnych polityk dla każdego zasobu. Wraca w części o sieci i organizacjach.</p>
 
   <figure class="fig" id="fig-cross-account">
@@ -1148,20 +1148,20 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   <p class="reveal">Zwróć uwagę: External ID <strong>nie jest sekretem</strong>. Widzi go każdy, kto może oglądać rolę. Jego siła nie bierze się z tajności, tylko z tego, że to dostawca (nie klient) przypina go do żądania. Dlatego dokumentacja zaleca dostawcy test: jeśli da się przyjąć rolę klienta <em>bez</em> poprawnego External ID, rola jest źle skonfigurowana.</p>
 
   <h3 class="reveal">Cross-service confused deputy</h3>
-  <p class="reveal">Ten sam problem występuje, gdy „zastępcą” jest usługa AWS. Przykład: bucket policy pozwala zasadzie usługi <code>cloudtrail.amazonaws.com</code> zapisywać logi. Bez dodatkowych warunków ktoś z <em>innego</em> konta mógłby skonfigurować swój trail tak, by pisał do Twojego bucketu — przecież to ta sama usługa. Rozwiązanie: globalne klucze warunków <code>aws:SourceArn</code> (konkretny zasób, np. trail), <code>aws:SourceAccount</code> (konkretne konto), <code>aws:SourceOrgID</code> i <code>aws:SourceOrgPaths</code> (organizacja lub jej ścieżka). AWS zaleca ich użycie zawsze, gdy dajesz dostęp zasadzie usługi.</p>
-  <p class="reveal">Dla zasad, które są tożsamościami (użytkownicy, role), odpowiednikiem „tylko z naszej firmy” jest <code>aws:PrincipalOrgID</code>: porównuje organizację, do której należy wywołujący, z wartością w polityce. Jeden warunek zastępuje listę dziesiątek ID kont i sam się aktualizuje, gdy dochodzą nowe konta. Pamiętaj, że klucz pojawia się tylko wtedy, gdy zasada należy do organizacji — żądania anonimowe go nie mają.</p>
+  <p class="reveal">Ten sam problem występuje, gdy „zastępcą” jest usługa AWS. Przykład: bucket policy pozwala principalowi usługi <code>cloudtrail.amazonaws.com</code> zapisywać logi. Bez dodatkowych warunków ktoś z <em>innego</em> konta mógłby skonfigurować swój trail tak, by pisał do Twojego bucketu — przecież to ta sama usługa. Rozwiązanie: globalne klucze warunków <code>aws:SourceArn</code> (konkretny zasób, np. trail), <code>aws:SourceAccount</code> (konkretne konto), <code>aws:SourceOrgID</code> i <code>aws:SourceOrgPaths</code> (organizacja lub jej ścieżka). AWS zaleca ich użycie zawsze, gdy dajesz dostęp principalowi usługi.</p>
+  <p class="reveal">Dla principali będących tożsamościami (użytkownicy, role), odpowiednikiem „tylko z naszej firmy” jest <code>aws:PrincipalOrgID</code>: porównuje organizację, do której należy wywołujący, z wartością w polityce. Jeden warunek zastępuje listę dziesiątek ID kont i sam się aktualizuje, gdy dochodzą nowe konta. Pamiętaj, że klucz pojawia się tylko wtedy, gdy principal należy do organizacji — żądania anonimowe go nie mają.</p>
 
   <div class="scroll-x reveal"><table class="mini"><thead><tr><th>Opcja</th><th>Co robi</th><th>Kiedy wybrać</th><th>Kiedy nie</th></tr></thead><tbody>
-    <tr><td>Resource policy z kontem A</td><td>Wpuszcza zasadę z A do zasobu; zachowuje ona swoje uprawnienia</td><td>Jeden zasób (bucket, kolejka, klucz); kopiowanie między kontami</td><td>Usługa nie ma polityk zasobów albo potrzeba dostępu do wielu usług naraz</td></tr>
-    <tr><td>Rola cross-account</td><td>A przyjmuje rolę w B; na czas sesji ma tylko jej uprawnienia</td><td>Dostęp do wielu zasobów/usług w B, audyt per rola</td><td>Gdy zasada musi jednocześnie działać na zasobach swojego konta</td></tr>
+    <tr><td>Resource policy z kontem A</td><td>Wpuszcza principala z A do zasobu; zachowuje on swoje uprawnienia</td><td>Jeden zasób (bucket, kolejka, klucz); kopiowanie między kontami</td><td>Usługa nie ma polityk zasobów albo potrzeba dostępu do wielu usług naraz</td></tr>
+    <tr><td>Rola cross-account</td><td>A przyjmuje rolę w B; na czas sesji ma tylko jej uprawnienia</td><td>Dostęp do wielu zasobów/usług w B, audyt per rola</td><td>Gdy principal musi jednocześnie działać na zasobach swojego konta</td></tr>
     <tr><td>Rola + <code>sts:ExternalId</code></td><td>Wiąże sesję z konkretnym klientem dostawcy</td><td>Firma trzecia obsługująca wielu klientów</td><td>Własne konta w organizacji — tam lepszy <code>aws:PrincipalOrgID</code></td></tr>
-    <tr><td><code>aws:SourceArn</code> / <code>aws:SourceAccount</code></td><td>Zawęża zasadę usługi do Twojego zasobu/konta</td><td>Każdy dostęp dla <code>*.amazonaws.com</code> w resource policy</td><td>Zwykłe tożsamości IAM — tam nie ma „źródła”</td></tr>
-    <tr><td><code>aws:PrincipalOrgID</code></td><td>Wpuszcza tylko zasady z Twojej organizacji</td><td>Udostępnianie zasobu wszystkim kontom firmy</td><td>Dostęp dla partnerów spoza organizacji</td></tr>
+    <tr><td><code>aws:SourceArn</code> / <code>aws:SourceAccount</code></td><td>Zawęża principala usługi do Twojego zasobu/konta</td><td>Każdy dostęp dla <code>*.amazonaws.com</code> w resource policy</td><td>Zwykłe tożsamości IAM — tam nie ma „źródła”</td></tr>
+    <tr><td><code>aws:PrincipalOrgID</code></td><td>Wpuszcza tylko principali z Twojej organizacji</td><td>Udostępnianie zasobu wszystkim kontom firmy</td><td>Dostęp dla partnerów spoza organizacji</td></tr>
   </tbody></table></div>
 
   <div class="box usecase reveal"><span class="lbl">🧰 Scenariusz egzaminacyjny</span>
     <p>Firma daje dostawcy SaaS (który obsługuje setki klientów) dostęp do swojego konta przez rolę. Wymaganie: inny klient dostawcy nie może nakłonić go do odczytu danych firmy. Co dodać?</p>
-    <p><strong>Odpowiedź:</strong> warunek <code>sts:ExternalId</code> w trust policy z unikalną wartością od dostawcy. Dystraktory: <code>aws:SourceArn</code> (dla zasad usług AWS, nie dla kont firm trzecich), wymaganie MFA w trust policy (automat dostawcy nie poda MFA, a problem nie dotyczy kradzieży poświadczeń), „ukrycie ARN-u roli” (ARN-y nie są sekretem i to nie rozwiązuje problemu „w czyim imieniu”).</p>
+    <p><strong>Odpowiedź:</strong> warunek <code>sts:ExternalId</code> w trust policy z unikalną wartością od dostawcy. Dystraktory: <code>aws:SourceArn</code> (dla principali usług AWS, nie dla kont firm trzecich), wymaganie MFA w trust policy (automat dostawcy nie poda MFA, a problem nie dotyczy kradzieży poświadczeń), „ukrycie ARN-u roli” (ARN-y nie są sekretem i to nie rozwiązuje problemu „w czyim imieniu”).</p>
   </div>
 
   <div class="box watch reveal"><span class="lbl">⚠️ Uwaga</span>
@@ -1283,7 +1283,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
   <p class="reveal">Żaden z nich nie wymaga drugiego. User pool może wydawać tokeny Twojemu backendowi bez identity poola. Identity pool może obsłużyć istniejącego dostawcę bez user poola. Na pytanie z 🧠 typowa odpowiedź to: user pool loguje, identity pool wymienia token na wąskie, tymczasowe poświadczenia do S3.</p>
 
   <h3 class="reveal">Verified Permissions: autoryzacja w Twojej aplikacji</h3>
-  <p class="reveal">IAM decyduje, kto może wywołać API <em>AWS</em>. Ale „czy Anna może edytować fakturę nr 17, skoro jest księgową w dziale B?” to pytanie Twojej aplikacji — IAM nic nie wie o fakturach. Amazon Verified Permissions to usługa autoryzacji dla aplikacji, które sam budujesz: wyciąga logikę uprawnień z kodu do centralnie zarządzanych polityk pisanych w otwartym języku <strong>Cedar</strong>. Aplikacja pyta „czy zasada P może wykonać akcję A na zasobie R w kontekście K?” i dostaje odpowiedź.</p>
+  <p class="reveal">IAM decyduje, kto może wywołać API <em>AWS</em>. Ale „czy Anna może edytować fakturę nr 17, skoro jest księgową w dziale B?” to pytanie Twojej aplikacji — IAM nic nie wie o fakturach. Amazon Verified Permissions to usługa autoryzacji dla aplikacji, które sam budujesz: wyciąga logikę uprawnień z kodu do centralnie zarządzanych polityk pisanych w otwartym języku <strong>Cedar</strong>. Aplikacja pyta „czy principal P może wykonać akcję A na zasobie R w kontekście K?” i dostaje odpowiedź.</p>
   <p class="reveal">Dlaczego to osobna usługa, a nie „IAM dla aplikacji”? Bo zasoby aplikacji (dokumenty, projekty, pacjenci) nie są zasobami AWS i nie mają ARN-ów, a użytkownicy aplikacji nie są tożsamościami IAM. Verified Permissions zakłada, że użytkownik został już uwierzytelniony gdzie indziej (np. przez Cognito lub innego dostawcę OIDC) — zajmuje się wyłącznie autoryzacją.</p>
 
   <h3 class="reveal">Presigned URL: jednorazowa przepustka do obiektu</h3>
@@ -1370,7 +1370,7 @@ footer { max-width:800px; margin:0 auto; padding:2rem 1.2rem 4rem; font:14px var
 
   <div class="scroll-x reveal"><table class="mini"><thead><tr><th>Model</th><th>Co robi</th><th>Kiedy wybrać</th><th>Kiedy nie</th></tr></thead><tbody>
     <tr><td>RBAC</td><td>Polityka per funkcja, przypinana do tożsamości</td><td>Mało, stabilnych funkcji; łatwy audyt „kto ma co”</td><td>Szybko rosnąca liczba projektów i zasobów</td></tr>
-    <tr><td>ABAC (tagi)</td><td>Jedna polityka porównuje tagi zasady i zasobu</td><td>Wiele zespołów/projektów, atrybuty z IdP, samoobsługa</td><td>Brak dyscypliny tagowania lub kontroli, kto może tagować</td></tr>
+    <tr><td>ABAC (tagi)</td><td>Jedna polityka porównuje tagi principala i zasobu</td><td>Wiele zespołów/projektów, atrybuty z IdP, samoobsługa</td><td>Brak dyscypliny tagowania lub kontroli, kto może tagować</td></tr>
     <tr><td>Hybryda</td><td>RBAC dla funkcji + ABAC dla zakresu danych</td><td>Typowa duża organizacja</td><td>Mały zespół — dodatkowa złożoność się nie zwróci</td></tr>
   </tbody></table></div>
 
@@ -4033,7 +4033,7 @@ curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-da
 <tr><td>Revoke active sessions</td><td>Policy <code>AWSRevokeOlderSessions</code> z <code>aws:TokenIssueTime</code></td><td>Wyciek tymczasowych poświadczeń roli</td></tr>
 <tr><td>Cross-account</td><td>Dwie ewaluacje: identity w koncie A i resource/trust w koncie B</td><td>Resource policy: jeden zasób; rola: wiele usług</td></tr>
 <tr><td><code>sts:ExternalId</code></td><td>Wiąże sesję firmy trzeciej z konkretnym klientem (nie sekret)</td><td>Confused deputy przy dostawcach SaaS</td></tr>
-<tr><td><code>aws:SourceArn</code> / <code>aws:SourceAccount</code> / <code>aws:PrincipalOrgID</code></td><td>Zawężenie zasad usług / tylko zasady z organizacji</td><td>Resource policy dla usług AWS / udostępnianie w obrębie firmy</td></tr>
+<tr><td><code>aws:SourceArn</code> / <code>aws:SourceAccount</code> / <code>aws:PrincipalOrgID</code></td><td>Zawężenie principali usług / tylko principale z organizacji</td><td>Resource policy dla usług AWS / udostępnianie w obrębie firmy</td></tr>
 <tr><td>IAM Identity Center</td><td>SSO pracowników do wielu kont; permission sets → zarządzane role</td><td>Organizacje z wieloma kontami; zewnętrzny IdP przez SAML 2.0 + SCIM</td></tr>
 <tr><td>Federacja w IAM (SAML/OIDC)</td><td>IdP → <code>AssumeRoleWithSAML</code> / <code>WithWebIdentity</code></td><td>Pojedyncze konto, obciążenia maszynowe (np. CI/CD przez OIDC)</td></tr>
 <tr><td>AD Connector / Managed Microsoft AD</td><td>Bramka do lokalnego AD bez cache / prawdziwy AD w AWS</td><td>Logowanie kontami AD / obciążenia potrzebujące AD w chmurze</td></tr>
@@ -4683,14 +4683,14 @@ const wbr = s => s.replace(/([a-z])([A-Z])/g, '$1<wbr>$2');   // CamelCase label
   async function go() {
     const my = ++run; clear();
     const a = on('a'), b = on('b'), x = on('x');
-    box('a').classList.add('p1-cur'); say(st, 'Ewaluacja 1: konto A (czy zasada może wysłać to żądanie?)');
+    box('a').classList.add('p1-cur'); say(st, 'Ewaluacja 1: konto A (czy principal może wysłać to żądanie?)');
     await sleep(500); if (my !== run) return;
     set('a', a, a ? 'ALLOW' : 'DENY');
-    box('b').classList.add('p1-cur'); say(st, 'Ewaluacja 2: konto B (czy zasób wpuszcza zasadę z A?)');
+    box('b').classList.add('p1-cur'); say(st, 'Ewaluacja 2: konto B (czy zasób wpuszcza principala z A?)');
     await sleep(500); if (my !== run) return;
     set('b', b, b ? (x ? 'ALLOW (ExternalId 12345 ✓)' : 'ALLOW') : 'DENY');
     if (a && b) say(st, '<b>Dostęp przyznany.</b> Obie ewaluacje dały „tak” — tylko wtedy AWS przepuszcza żądanie między kontami.', 'ok');
-    else say(st, `<b>Odmowa.</b> ${!a ? 'Konto A nie pozwala swojej zasadzie na tę akcję' : 'Konto B nie wpuszcza zasady z A'} — jedna strona nie wystarczy.`, 'bad');
+    else say(st, `<b>Odmowa.</b> ${!a ? 'Konto A nie pozwala swojemu principalowi na tę akcję' : 'Konto B nie wpuszcza principala z A'} — jedna strona nie wystarczy.`, 'bad');
   }
   async function deputy() {
     const my = ++run; clear();
@@ -5829,7 +5829,7 @@ const wbr = s => s.replace(/([a-z])([A-Z])/g, '$1<wbr>$2');   // CamelCase label
 
 ['Rola ma <code>AdministratorAccess</code>, a SCP konta zawiera jawny <code>Deny</code> na <code>cloudtrail:StopLogging</code>. Co się stanie przy próbie zatrzymania trailu?', ['Allow — AdministratorAccess jest szerszy', 'Deny — jawny Deny wygrywa z każdym Allow', 'Allow, jeśli dopisze się inline policy z tą akcją', 'Zależy od kolejności przypięcia polityk'], 1, 'Jawny Deny w dowolnej pasującej polityce kończy ewaluację; żadne Allow, w żadnym miejscu, go nie przebije.'],
 ['Które zdanie o permissions boundary, SCP i session policy jest prawdziwe?', ['Nadają uprawnienia, gdy zawierają Allow', 'Nadają uprawnienia tylko w koncie zarządzającym', 'Żadna z nich nie nadaje uprawnień — wyznaczają tylko maksimum', 'Boundary nadaje, SCP i session policy tylko ograniczają'], 2, 'Wszystkie trzy to sufity; efektywne uprawnienie to grant z identity/resource policy przecięty z każdym obecnym sufitem.'],
-['Gdzie w roli IAM określasz, KTO może ją przyjąć?', ['W permissions policy roli', 'W trust policy roli', 'W session policy', 'W instance profile'], 1, 'Trust policy (resource-based policy roli) wskazuje zasady mogące wywołać <code>sts:AssumeRole</code>; permissions policy mówi, co wolno po przyjęciu.'],
+['Gdzie w roli IAM określasz, KTO może ją przyjąć?', ['W permissions policy roli', 'W trust policy roli', 'W session policy', 'W instance profile'], 1, 'Trust policy (resource-based policy roli) wskazuje principali mogących wywołać <code>sts:AssumeRole</code>; permissions policy mówi, co wolno po przyjęciu.'],
 ['Skrypt w sesji roli A przyjmuje rolę B z <code>DurationSeconds=7200</code>. Rola B ma maksimum 12 h. Co się stanie?', ['Sesja trwa 2 h', 'Sesja trwa 12 h', 'Wywołanie się nie powiedzie — przy role chaining limit to 1 h', 'Sesja trwa 15 minut'], 2, 'Role chaining ogranicza sesję CLI/API do godziny; prośba o więcej kończy się błędem.'],
 ['(L2) Dostawca SaaS obsługuje wielu klientów przez role w ich kontach. Co chroni klienta przed confused deputy?', ['Warunek <code>aws:SourceArn</code> w trust policy', 'Warunek <code>sts:ExternalId</code> z unikalną wartością od dostawcy', 'Utajnienie ARN-u roli', 'MFA w trust policy'], 1, 'External ID wiąże sesję z klientem, w imieniu którego działa dostawca; nie jest sekretem. SourceArn służy zasadom usług AWS.'],
 ['(L2) Bucket policy w koncie B wpuszcza konto A. Analityk z A nadal dostaje AccessDenied. Najbardziej prawdopodobna przyczyna?', ['Bucket policy nie działa między kontami', 'Brakuje grantu w identity policy analityka w koncie A', 'Trzeba wpisać ARN roota konta A', 'Trzeba włączyć RAM'], 1, 'Przy dostępie między kontami muszą przejść dwie ewaluacje: identity w A i resource w B.'],
